@@ -15,10 +15,10 @@ def create_app(test_config=None):
 
     db.init_app(app)
 
-    from app.routes import main_bp
-    app.register_blueprint(main_bp)
-
     with app.app_context():
+        from app import models  # noqa: F401
+        from app.routes import main_bp
+        app.register_blueprint(main_bp)
         db.create_all()
 
     return app
