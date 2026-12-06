@@ -3,38 +3,374 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CPM-JIUJITSU | Projeto Social</title>
+    <title>CPM-JIUJITSU | Painel Administrativo</title>
     <style>
-        body { font-family: 'Segoe UI', sans-serif; background-color: #0f172a; color: #f8fafc; margin: 0; padding: 20px; }
-        .container { max-width: 600px; margin: 0 auto; }
-        header { border-bottom: 1px solid #334155; padding-bottom: 16px; margin-bottom: 24px; }
-        h1 { margin: 0; font-size: 24px; color: #38bdf8; }
-        .subtitulo { font-size: 12px; letter-spacing: 2px; color: #94a3b8; text-transform: uppercase; }
-        .card { background-color: #1e293b; border-radius: 12px; padding: 20px; margin-bottom: 16px; border: 1px solid #334155; }
-        .card-titulo { font-size: 13px; color: #94a3b8; text-transform: uppercase; margin-bottom: 8px; }
-        .card-valor { font-size: 36px; font-weight: bold; color: #ffffff; }
-        .alerta { background-color: #332701; border-color: #ca8a04; color: #fef08a; padding: 14px; border-radius: 8px; margin-bottom: 10px; font-size: 14px; }
-        .status-ok { color: #4ade80; font-size: 13px; margin-top: 8px; }
+        :root {
+            /* Paleta Oficial CPM-JIU-JITSU */
+            --bg-dark: #121417;          /* Preto da faixa superior */
+            --card-bg: #1b1f24;          /* Grafite institucional */
+            --border-gold: #d4af37;      /* Dourado da moldura do brasão */
+            --border-subtle: #2d333b;
+            --brand-blue: #0082c8;       /* Azul da faixa inferior */
+            --brand-red: #d9251d;        /* Vermelho do brasão */
+            --text-white: #ffffff;       /* Branco dos quadrantes */
+            --text-muted: #b0b8c1;
+            --success: #10b981;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background-color: var(--bg-dark); color: var(--text-white); padding: 24px; }
+        .container { max-width: 1100px; margin: 0 auto; }
+
+        /* Cabeçalho inspirado no topo do brasão (Preto + Vermelho + Dourado) */
+        header {
+            background: linear-gradient(180deg, rgba(217, 37, 29, 0.22) 0%, rgba(18, 20, 23, 0.95) 100%);
+            border: 1.5px solid var(--border-gold);
+            border-radius: 10px;
+            padding: 18px 24px;
+            margin-bottom: 24px;
+        }
+        header h1 { color: var(--border-gold); font-size: 1.85rem; letter-spacing: 1.5px; text-shadow: 0 2px 4px rgba(0,0,0,0.6); }
+        header p { color: var(--text-white); font-size: 0.85rem; letter-spacing: 1.5px; margin-top: 4px; opacity: 0.9; }
+
+        .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 28px; }
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-subtle);
+            border-top: 3px solid var(--brand-blue);
+            border-radius: 10px;
+            padding: 20px;
+        }
+        .card.gold-frame { border-top: 3px solid var(--border-gold); }
+        .card h3 { font-size: 0.82rem; color: var(--border-gold); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+        .metric-value { font-size: 2.3rem; font-weight: 700; color: var(--text-white); }
+        .status-ok { color: var(--success); font-size: 0.85rem; margin-top: 8px; }
+
+        .alert-pill { display: block; padding: 10px 14px; border-radius: 6px; font-size: 0.9rem; font-weight: 600; margin-top: 8px; }
+        .alert-warn { background: rgba(217, 37, 29, 0.18); border: 1px solid var(--brand-red); color: #ff8a84; }
+        .alert-clean { background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); color: #34d399; }
+
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 14px; }
+        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        .form-group.full { grid-column: 1 / -1; }
+        label { font-size: 0.82rem; color: var(--text-white); font-weight: 600; }
+        input, select, textarea {
+            background: var(--bg-dark); border: 1px solid var(--border-subtle); color: var(--text-white);
+            padding: 10px 12px; border-radius: 6px; font-size: 0.95rem;
+        }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: var(--brand-blue); box-shadow: 0 0 0 2px rgba(0, 130, 200, 0.25); }
+        .checkbox-row { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; margin-top: 6px; }
+        .checkbox-item { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.9rem; color: var(--text-white); }
+        .checkbox-item input { width: 17px; height: 17px; accent-color: var(--border-gold); }
+
+        .btn-primary {
+            background: var(--border-gold); color: #121417; border: none; padding: 12px 24px;
+            border-radius: 6px; font-weight: 700; font-size: 0.95rem; cursor: pointer; margin-top: 12px;
+            letter-spacing: 0.5px;
+        }
+        .btn-primary:hover { background: #e5c147; }
+
+        .table-wrapper { overflow-x: auto; margin-top: 14px; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--border-subtle); }
+        th { color: var(--border-gold); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.8px; }
+
+        .badge {
+            display: inline-block; padding: 5px 11px; border-radius: 999px; font-size: 0.78rem;
+            font-weight: 700; border: none; cursor: pointer; transition: transform 0.1s;
+        }
+        .badge:hover { transform: scale(1.04); }
+        .badge-apto { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid #10b981; }
+        .badge-pendente { background: rgba(217, 37, 29, 0.22); color: #ff8a84; border: 1px solid var(--brand-red); }
+        .badge-faixa { background: rgba(0, 130, 200, 0.22); color: #66c2ff; border: 1px solid var(--brand-blue); cursor: default; }
+
+        .btn-editar {
+            background: rgba(0, 130, 200, 0.18); color: #66c2ff; border: 1px solid var(--brand-blue);
+            padding: 4px 10px; border-radius: 6px; font-size: 0.78rem; cursor: pointer; margin-right: 4px;
+        }
+        .btn-editar:hover { background: rgba(0, 130, 200, 0.35); }
+        .btn-inativar {
+            background: transparent; color: #ff8a84; border: 1px solid var(--brand-red);
+            padding: 4px 10px; border-radius: 6px; font-size: 0.78rem; cursor: pointer;
+        }
+        .btn-inativar:hover { background: rgba(217, 37, 29, 0.2); }
+        .empty-state { text-align: center; color: var(--text-muted); padding: 28px; }
+
+        .modal-overlay {
+            display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.75);
+            align-items: center; justify-content: center; padding: 16px; z-index: 1000;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-box {
+            background: var(--card-bg); border: 1.5px solid var(--border-gold);
+            border-radius: 10px; padding: 24px; width: 100%; max-width: 680px;
+        }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .btn-close { background: transparent; border: none; color: var(--text-muted); font-size: 1.4rem; cursor: pointer; }
     </style>
 </head>
 <body>
-    <div class="container">
-        <header>
-            <h1>CPM JIU-JITSU</h1>
-            <div class="subtitulo">Projeto Social • Gestão Comunitária</div>
-        </header>
+<div class="container">
+    <header>
+        <h1>CPM JIU-JITSU</h1>
+        <p>PROJETO SOCIAL &bull; GESTÃO ADMINISTRATIVA E DOCUMENTAL</p>
+    </header>
 
-        <div class="card">
-            <div class="card-titulo">Alunos Ativos no Tatame</div>
-            <div class="card-valor">{{ total_alunos }}</div>
-            <div class="status-ok">● Conectado ao banco SQLite</div>
+    <div class="metrics-grid">
+        <div class="card gold-frame">
+            <h3>Alunos Ativos no Tatame</h3>
+            <div class="metric-value">{{ total_alunos }}</div>
+            <div class="status-ok">&bull; Conectado ao banco SQLite</div>
         </div>
-
         <div class="card">
-            <div class="card-titulo">Controle Documental (Pendências)</div>
-            <div class="alerta">⚠️ Atestados Médicos Pendentes: <strong>{{ atestados_pendentes }}</strong></div>
-            <div class="alerta">📋 Autorizações dos Pais Pendentes: <strong>{{ autorizacoes_pendentes }}</strong></div>
+            <h3>Controle Documental (Pendências)</h3>
+            <span class="alert-pill {{ 'alert-warn' if atestados_pendentes > 0 else 'alert-clean' }}">
+                Atestados Médicos Pendentes: {{ atestados_pendentes }}
+            </span>
+            <span class="alert-pill {{ 'alert-warn' if autorizacoes_pendentes > 0 else 'alert-clean' }}">
+                Autorizações dos Pais Pendentes: {{ autorizacoes_pendentes }}
+            </span>
         </div>
     </div>
+
+    <div class="card" style="margin-bottom: 28px;">
+        <h3>Nova Matrícula de Aluno</h3>
+        <form action="{{ url_for('main.cadastrar_aluno') }}" method="POST">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="nome_completo">Nome Completo do Aluno *</label>
+                    <input type="text" id="nome_completo" name="nome_completo" required placeholder="Ex: João Pedro Silva">
+                </div>
+                <div class="form-group">
+                    <label for="data_nascimento">Data de Nascimento *</label>
+                    <input type="date" id="data_nascimento" name="data_nascimento" required>
+                </div>
+                <div class="form-group">
+                    <label for="nome_responsavel">Nome do Responsável *</label>
+                    <input type="text" id="nome_responsavel" name="nome_responsavel" required placeholder="Ex: Maria da Silva">
+                </div>
+                <div class="form-group">
+                    <label for="telefone_contato">Telefone / WhatsApp *</label>
+                    <input type="text" id="telefone_contato" name="telefone_contato" required placeholder="(83) 99999-0000">
+                </div>
+                <div class="form-group">
+                    <label for="faixa_atual">Faixa Atual</label>
+                    <select id="faixa_atual" name="faixa_atual">
+                        <optgroup label="Infantil / Juvenil (4 a 15 anos - CBJJ)">
+                            <option value="Branca">Branca</option>
+                            <option value="Cinza e branca">Cinza e branca (4+ anos)</option>
+                            <option value="Cinza">Cinza</option>
+                            <option value="Cinza e preta">Cinza e preta</option>
+                            <option value="Amarela e branca">Amarela e branca (7+ anos)</option>
+                            <option value="Amarela">Amarela</option>
+                            <option value="Amarela e preta">Amarela e preta</option>
+                            <option value="Laranja e branca">Laranja e branca (10+ anos)</option>
+                            <option value="Laranja">Laranja</option>
+                            <option value="Laranja e preta">Laranja e preta</option>
+                            <option value="Verde e branca">Verde e branca (13+ anos)</option>
+                            <option value="Verde">Verde</option>
+                            <option value="Verde e preta">Verde e preta</option>
+                        </optgroup>
+                        <optgroup label="A partir de 16 anos (CBJJ)">
+                            <option value="Azul">Azul (16+ anos)</option>
+                            <option value="Roxa">Roxa (16+ anos)</option>
+                            <option value="Marrom">Marrom (18+ anos)</option>
+                            <option value="Preta">Preta (19+ anos)</option>
+                        </optgroup>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="graus">Graus na Faixa</label>
+                    <select id="graus" name="graus">
+                        <option value="0">0 Graus (Lisa)</option>
+                        <option value="1">1 Grau</option>
+                        <option value="2">2 Graus</option>
+                        <option value="3">3 Graus</option>
+                        <option value="4">4 Graus</option>
+                    </select>
+                </div>
+                <div class="form-group full">
+                    <label for="observacoes_saude">Observações de Saúde / Alergias (Opcional)</label>
+                    <input type="text" id="observacoes_saude" name="observacoes_saude" placeholder="Ex: Asma leve, alergia a dipirona...">
+                </div>
+                <div class="form-group full">
+                    <label>Conferência Documental Inicial (Apenas Administrador)</label>
+                    <div class="checkbox-row">
+                        <label class="checkbox-item">
+                            <input type="checkbox" name="atestado_medico_apto">
+                            Atestado Médico Entregue e Apto
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" name="autorizacao_pais">
+                            Autorização dos Pais Assinada
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <button type="submit" class="btn-primary">Cadastrar Aluno</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h3>Alunos Matriculados e Liberação para Treino</h3>
+        {% if alunos %}
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Aluno</th>
+                        <th>Responsável / Contato</th>
+                        <th>Graduação</th>
+                        <th>Atestado Médico</th>
+                        <th>Autorização Pais</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for aluno in alunos %}
+                    <tr>
+                        <td>
+                            <strong>{{ aluno.nome_completo }}</strong><br>
+                            <small style="color: var(--text-muted);">Nasc: {{ aluno.data_nascimento.strftime('%d/%m/%Y') }}</small>
+                            {% if aluno.observacoes_saude %}
+                            <br><small style="color: #fbbf24;">Obs: {{ aluno.observacoes_saude }}</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {{ aluno.nome_responsavel }}<br>
+                            <small style="color: var(--text-muted);">{{ aluno.telefone_contato }}</small>
+                        </td>
+                        <td>
+                            <span class="badge badge-faixa">{{ aluno.faixa_atual }} ({{ aluno.graus }}º)</span>
+                        </td>
+                        <td>
+                            <form action="{{ url_for('main.alternar_status', aluno_id=aluno.id, tipo='atestado') }}" method="POST">
+                                <button type="submit" class="badge {{ 'badge-apto' if aluno.atestado_medico_apto else 'badge-pendente' }}" title="Clique para alternar status">
+                                    {{ 'Apto' if aluno.atestado_medico_apto else 'Pendente' }}
+                                </button>
+                            </form>
+                        </td>
+                        <td>
+                            <form action="{{ url_for('main.alternar_status', aluno_id=aluno.id, tipo='autorizacao') }}" method="POST">
+                                <button type="submit" class="badge {{ 'badge-apto' if aluno.autorizacao_pais else 'badge-pendente' }}" title="Clique para alternar status">
+                                    {{ 'Entregue' if aluno.autorizacao_pais else 'Pendente' }}
+                                </button>
+                            </form>
+                        </td>
+                        <td>
+                            <button type="button" class="btn-editar"
+                                data-id="{{ aluno.id }}"
+                                data-nome="{{ aluno.nome_completo }}"
+                                data-nasc="{{ aluno.data_nascimento.strftime('%Y-%m-%d') }}"
+                                data-resp="{{ aluno.nome_responsavel }}"
+                                data-tel="{{ aluno.telefone_contato }}"
+                                data-faixa="{{ aluno.faixa_atual }}"
+                                data-graus="{{ aluno.graus }}"
+                                data-obs="{{ aluno.observacoes_saude or '' }}"
+                                onclick="abrirModalEdicao(this)">
+                                Editar
+                            </button>
+                            <form style="display:inline;" action="{{ url_for('main.alternar_status', aluno_id=aluno.id, tipo='ativo') }}" method="POST">
+                                <button type="submit" class="btn-inativar">Inativar</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            Nenhum aluno matriculado ainda. Utilize o formulário acima para registrar o primeiro aluno.
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div id="modalEdicao" class="modal-overlay">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3 style="color: var(--border-gold); text-transform: uppercase; font-size: 0.9rem;">Editar Dados do Aluno</h3>
+            <button type="button" class="btn-close" onclick="fecharModalEdicao()">&times;</button>
+        </div>
+        <form id="formEdicao" method="POST">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Nome Completo *</label>
+                    <input type="text" id="edit_nome" name="nome_completo" required>
+                </div>
+                <div class="form-group">
+                    <label>Data de Nascimento *</label>
+                    <input type="date" id="edit_nasc" name="data_nascimento" required>
+                </div>
+                <div class="form-group">
+                    <label>Responsável *</label>
+                    <input type="text" id="edit_resp" name="nome_responsavel" required>
+                </div>
+                <div class="form-group">
+                    <label>Telefone / WhatsApp *</label>
+                    <input type="text" id="edit_tel" name="telefone_contato" required>
+                </div>
+                <div class="form-group">
+                    <label>Faixa Atual</label>
+                    <select id="edit_faixa" name="faixa_atual">
+                        <optgroup label="Infantil / Juvenil (4 a 15 anos - CBJJ)">
+                            <option value="Branca">Branca</option>
+                            <option value="Cinza e branca">Cinza e branca (4+ anos)</option>
+                            <option value="Cinza">Cinza</option>
+                            <option value="Cinza e preta">Cinza e preta</option>
+                            <option value="Amarela e branca">Amarela e branca (7+ anos)</option>
+                            <option value="Amarela">Amarela</option>
+                            <option value="Amarela e preta">Amarela e preta</option>
+                            <option value="Laranja e branca">Laranja e branca (10+ anos)</option>
+                            <option value="Laranja">Laranja</option>
+                            <option value="Laranja e preta">Laranja e preta</option>
+                            <option value="Verde e branca">Verde e branca (13+ anos)</option>
+                            <option value="Verde">Verde</option>
+                            <option value="Verde e preta">Verde e preta</option>
+                        </optgroup>
+                        <optgroup label="A partir de 16 anos (CBJJ)">
+                            <option value="Azul">Azul (16+ anos)</option>
+                            <option value="Roxa">Roxa (16+ anos)</option>
+                            <option value="Marrom">Marrom (18+ anos)</option>
+                            <option value="Preta">Preta (19+ anos)</option>
+                        </optgroup>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Graus</label>
+                    <select id="edit_graus" name="graus">
+                        <option value="0">0 Graus (Lisa)</option>
+                        <option value="1">1 Grau</option>
+                        <option value="2">2 Graus</option>
+                        <option value="3">3 Graus</option>
+                        <option value="4">4 Graus</option>
+                    </select>
+                </div>
+                <div class="form-group full">
+                    <label>Observações de Saúde</label>
+                    <input type="text" id="edit_obs" name="observacoes_saude">
+                </div>
+            </div>
+            <button type="submit" class="btn-primary">Salvar Alterações</button>
+        </form>
+    </div>
+</div>
+
+<script>
+function abrirModalEdicao(btn) {
+    document.getElementById("formEdicao").action = "/alunos/" + btn.dataset.id + "/editar";
+    document.getElementById("edit_nome").value = btn.dataset.nome;
+    document.getElementById("edit_nasc").value = btn.dataset.nasc;
+    document.getElementById("edit_resp").value = btn.dataset.resp;
+    document.getElementById("edit_tel").value = btn.dataset.tel;
+    document.getElementById("edit_faixa").value = btn.dataset.faixa;
+    document.getElementById("edit_graus").value = btn.dataset.graus;
+    document.getElementById("edit_obs").value = btn.dataset.obs;
+    document.getElementById("modalEdicao").classList.add("active");
+}
+function fecharModalEdicao() {
+    document.getElementById("modalEdicao").classList.remove("active");
+}
+</script>
 </body>
 </html>
