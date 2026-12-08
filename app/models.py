@@ -1,9 +1,10 @@
 from datetime import datetime, timezone
+from flask_login import UserMixin
 from werkzeug.security import generate_password_hash, check_password_hash
 from app import db
 
 
-class Usuario(db.Model):
+class Usuario(UserMixin, db.Model):
     __tablename__ = "usuarios"
 
     id = db.Column(db.Integer, primary_key=True)
@@ -11,12 +12,20 @@ class Usuario(db.Model):
     email = db.Column(db.String(120), unique=True, nullable=False)
     senha_hash = db.Column(db.String(256), nullable=False)
     perfil = db.Column(
-        db.String(20), nullable=False, default="aluno"
-    )  # instrutor, monitor, aluno
+        db.String(20), nullable=False, default="instrutor"
+    )  # admin, instrutor, monitor
     ativo = db.Column(db.Boolean, default=True, nullable=False)
     criado_em = db.Column(
         db.DateTime, default=lambda: datetime.now(timezone.utc)
     )
+
+    @property
+    def is_active(self):
+        return self.ativo
+
+    @property
+    def is_admin(self):
+        return self.perfil == "admin"
 
     def definir_senha(self, senha_plana):
         self.senha_hash = generate_password_hash(senha_plana)

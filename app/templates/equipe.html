@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CPM-JIUJITSU | Gestão de Equipe</title>
+    <style>
+        :root {
+            --bg-dark: #121417;
+            --card-bg: #1b1f24;
+            --border-gold: #d4af37;
+            --border-subtle: #2d333b;
+            --brand-blue: #0082c8;
+            --brand-red: #d9251d;
+            --text-white: #ffffff;
+            --text-muted: #b0b8c1;
+            --success: #10b981;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background-color: var(--bg-dark); color: var(--text-white); padding: 24px; }
+        .container { max-width: 1000px; margin: 0 auto; }
+        header {
+            background: linear-gradient(180deg, rgba(217, 37, 29, 0.22) 0%, rgba(18, 20, 23, 0.95) 100%);
+            border: 1.5px solid var(--border-gold); border-radius: 10px; padding: 18px 24px; margin-bottom: 24px;
+            display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+        }
+        header h1 { color: var(--border-gold); font-size: 1.55rem; letter-spacing: 1.2px; }
+        header p { color: var(--text-white); font-size: 0.82rem; opacity: 0.9; margin-top: 4px; }
+        .btn-voltar {
+            background: rgba(0, 130, 200, 0.2); color: #66c2ff; border: 1px solid var(--brand-blue);
+            padding: 9px 16px; border-radius: 6px; text-decoration: none; font-size: 0.88rem; font-weight: 600;
+        }
+        .btn-voltar:hover { background: rgba(0, 130, 200, 0.35); }
+        .card {
+            background: var(--card-bg); border: 1px solid var(--border-subtle);
+            border-top: 3px solid var(--border-gold); border-radius: 10px; padding: 20px; margin-bottom: 24px;
+        }
+        .card h3 { font-size: 0.85rem; color: var(--border-gold); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 14px; }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        label { font-size: 0.82rem; color: var(--text-white); font-weight: 600; }
+        input, select {
+            background: var(--bg-dark); border: 1px solid var(--border-subtle); color: var(--text-white);
+            padding: 10px 12px; border-radius: 6px; font-size: 0.95rem;
+        }
+        .btn-primary {
+            background: var(--border-gold); color: #121417; border: none; padding: 11px 22px;
+            border-radius: 6px; font-weight: 700; font-size: 0.92rem; cursor: pointer; margin-top: 14px;
+        }
+        .btn-primary:hover { background: #e5c147; }
+        .table-wrapper { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--border-subtle); }
+        th { color: var(--border-gold); font-size: 0.78rem; text-transform: uppercase; }
+        .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; }
+        .badge-admin { background: rgba(212, 175, 55, 0.2); color: var(--border-gold); border: 1px solid var(--border-gold); }
+        .badge-instrutor { background: rgba(0, 130, 200, 0.2); color: #66c2ff; border: 1px solid var(--brand-blue); }
+        .badge-ativo { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid var(--success); }
+        .badge-inativo { background: rgba(217, 37, 29, 0.2); color: #ff8a84; border: 1px solid var(--brand-red); }
+        .btn-toggle {
+            background: transparent; color: var(--text-white); border: 1px solid var(--border-subtle);
+            padding: 5px 10px; border-radius: 6px; font-size: 0.78rem; cursor: pointer;
+        }
+        .btn-toggle:hover { border-color: var(--border-gold); color: var(--border-gold); }
+        .flash-msg { padding: 10px 14px; border-radius: 6px; font-size: 0.88rem; margin-bottom: 18px; font-weight: 600; }
+        .flash-danger { background: rgba(217, 37, 29, 0.2); border: 1px solid var(--brand-red); color: #ff8a84; }
+        .flash-warning { background: rgba(212, 175, 55, 0.18); border: 1px solid var(--border-gold); color: #f6e08b; }
+        .flash-info, .flash-success { background: rgba(16, 185, 129, 0.18); border: 1px solid var(--success); color: #34d399; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <div>
+            <h1>EQUIPE E INSTRUTORES</h1>
+            <p>CONTROLE DE ACESSO AO SISTEMA CPM-JIU-JITSU</p>
+        </div>
+        <a href="{{ url_for('main.index') }}" class="btn-voltar">&larr; Voltar ao Painel</a>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="flash-msg flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="card">
+        <h3>Cadastrar Novo Instrutor / Monitor</h3>
+        <form method="POST" action="{{ url_for('main.gerenciar_equipe') }}">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="nome">Nome Completo *</label>
+                    <input type="text" id="nome" name="nome" required placeholder="Ex: Prof. Luciene Roberta">
+                </div>
+                <div class="form-group">
+                    <label for="email">E-mail de Login *</label>
+                    <input type="email" id="email" name="email" required placeholder="luciene@cpmjiujitsu.com">
+                </div>
+                <div class="form-group">
+                    <label for="perfil">Perfil de Permissão</label>
+                    <select id="perfil" name="perfil">
+                        <option value="instrutor">Instrutor (Chamada e Consulta)</option>
+                        <option value="monitor">Monitor (Chamada e Consulta)</option>
+                        <option value="admin">Administrador (Acesso Total)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="senha">Senha Inicial Provisória *</label>
+                    <input type="text" id="senha" name="senha" required placeholder="Ex: cpm2026">
+                </div>
+            </div>
+            <button type="submit" class="btn-primary">Criar Acesso</button>
+        </form>
+    </div>
+
+    <div class="card" style="border-top-color: var(--brand-blue);">
+        <h3>Usuários Cadastrados</h3>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Nome</th>
+                        <th>E-mail</th>
+                        <th>Perfil</th>
+                        <th>Status</th>
+                        <th>Ação</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in usuarios %}
+                    <tr>
+                        <td><strong>{{ u.nome }}</strong></td>
+                        <td>{{ u.email }}</td>
+                        <td>
+                            <span class="badge {{ 'badge-admin' if u.perfil == 'admin' else 'badge-instrutor' }}">
+                                {{ u.perfil | upper }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge {{ 'badge-ativo' if u.ativo else 'badge-inativo' }}">
+                                {{ 'Ativo' if u.ativo else 'Desativado' }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if u.id != current_user.id %}
+                            <form method="POST" action="{{ url_for('main.alternar_usuario', usuario_id=u.id) }}" style="display:inline;">
+                                <button type="submit" class="btn-toggle">
+                                    {{ 'Desativar' if u.ativo else 'Reativar' }}
+                                </button>
+                            </form>
+                            {% else %}
+                            <small style="color: var(--text-muted);">Você (Logado)</small>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

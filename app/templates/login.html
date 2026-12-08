@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CPM-JIUJITSU | Acesso Restrito</title>
+    <style>
+        :root {
+            --bg-dark: #121417;
+            --card-bg: #1b1f24;
+            --border-gold: #d4af37;
+            --border-subtle: #2d333b;
+            --brand-blue: #0082c8;
+            --brand-red: #d9251d;
+            --text-white: #ffffff;
+            --text-muted: #b0b8c1;
+            --success: #10b981;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body {
+            background-color: var(--bg-dark); color: var(--text-white);
+            min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
+        }
+        .login-card {
+            width: 100%; max-width: 420px; background: var(--card-bg);
+            border: 1.5px solid var(--border-gold); border-radius: 12px; padding: 28px 24px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+        }
+        .login-header {
+            text-align: center; padding-bottom: 18px; margin-bottom: 20px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+        .login-header h1 { color: var(--border-gold); font-size: 1.65rem; letter-spacing: 1.5px; }
+        .login-header p { color: var(--text-muted); font-size: 0.8rem; letter-spacing: 1px; margin-top: 6px; }
+        .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+        label { font-size: 0.85rem; color: var(--text-white); font-weight: 600; }
+        input {
+            background: var(--bg-dark); border: 1px solid var(--border-subtle); color: var(--text-white);
+            padding: 12px 14px; border-radius: 6px; font-size: 1rem;
+        }
+        input:focus { outline: none; border-color: var(--brand-blue); box-shadow: 0 0 0 2px rgba(0, 130, 200, 0.25); }
+        .btn-primary {
+            width: 100%; background: var(--border-gold); color: #121417; border: none; padding: 13px;
+            border-radius: 6px; font-weight: 700; font-size: 1rem; cursor: pointer; margin-top: 6px;
+        }
+        .btn-primary:hover { background: #e5c147; }
+        .flash-msg {
+            padding: 10px 12px; border-radius: 6px; font-size: 0.85rem; margin-bottom: 16px; font-weight: 600;
+        }
+        .flash-danger { background: rgba(217, 37, 29, 0.2); border: 1px solid var(--brand-red); color: #ff8a84; }
+        .flash-warning { background: rgba(212, 175, 55, 0.18); border: 1px solid var(--border-gold); color: #f6e08b; }
+        .flash-info, .flash-success { background: rgba(16, 185, 129, 0.18); border: 1px solid var(--success); color: #34d399; }
+        .footer-note { text-align: center; color: var(--text-muted); font-size: 0.78rem; margin-top: 18px; }
+    </style>
+</head>
+<body>
+<div class="login-card">
+    <div class="login-header">
+        <h1>CPM JIU-JITSU</h1>
+        <p>ACESSO RESTRITO &bull; COORDENAÇÃO E INSTRUTORES</p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="flash-msg flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('main.login') }}">
+        <div class="form-group">
+            <label for="email">E-mail de Acesso</label>
+            <input type="email" id="email" name="email" required placeholder="seu.email@cpmjiujitsu.com" autofocus>
+        </div>
+        <div class="form-group">
+            <label for="senha">Senha</label>
+            <input type="password" id="senha" name="senha" required placeholder="Digite sua senha">
+        </div>
+        <button type="submit" class="btn-primary">Entrar no Painel</button>
+    </form>
+
+    <p class="footer-note">Acesso exclusivo para instrutores autorizados.</p>
+</div>
+</body>
+</html>

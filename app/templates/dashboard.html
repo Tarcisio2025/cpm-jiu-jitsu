@@ -6,14 +6,13 @@
     <title>CPM-JIUJITSU | Painel Administrativo</title>
     <style>
         :root {
-            /* Paleta Oficial CPM-JIU-JITSU */
-            --bg-dark: #121417;          /* Preto da faixa superior */
-            --card-bg: #1b1f24;          /* Grafite institucional */
-            --border-gold: #d4af37;      /* Dourado da moldura do brasão */
+            --bg-dark: #121417;
+            --card-bg: #1b1f24;
+            --border-gold: #d4af37;
             --border-subtle: #2d333b;
-            --brand-blue: #0082c8;       /* Azul da faixa inferior */
-            --brand-red: #d9251d;        /* Vermelho do brasão */
-            --text-white: #ffffff;       /* Branco dos quadrantes */
+            --brand-blue: #0082c8;
+            --brand-red: #d9251d;
+            --text-white: #ffffff;
             --text-muted: #b0b8c1;
             --success: #10b981;
         }
@@ -21,16 +20,38 @@
         body { background-color: var(--bg-dark); color: var(--text-white); padding: 24px; }
         .container { max-width: 1100px; margin: 0 auto; }
 
-        /* Cabeçalho inspirado no topo do brasão (Preto + Vermelho + Dourado) */
         header {
             background: linear-gradient(180deg, rgba(217, 37, 29, 0.22) 0%, rgba(18, 20, 23, 0.95) 100%);
             border: 1.5px solid var(--border-gold);
             border-radius: 10px;
             padding: 18px 24px;
-            margin-bottom: 24px;
+            margin-bottom: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 14px;
         }
         header h1 { color: var(--border-gold); font-size: 1.85rem; letter-spacing: 1.5px; text-shadow: 0 2px 4px rgba(0,0,0,0.6); }
         header p { color: var(--text-white); font-size: 0.85rem; letter-spacing: 1.5px; margin-top: 4px; opacity: 0.9; }
+
+        .user-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+        .user-info { font-size: 0.82rem; color: var(--text-muted); margin-right: 6px; }
+        .user-info strong { color: var(--border-gold); }
+        .btn-nav {
+            padding: 7px 12px; border-radius: 6px; font-size: 0.82rem; font-weight: 600;
+            text-decoration: none; cursor: pointer; border: 1px solid var(--border-subtle);
+            background: var(--card-bg); color: var(--text-white);
+        }
+        .btn-nav-gold { border-color: var(--border-gold); color: var(--border-gold); }
+        .btn-nav-gold:hover { background: rgba(212, 175, 55, 0.15); }
+        .btn-nav-red { border-color: var(--brand-red); color: #ff8a84; }
+        .btn-nav-red:hover { background: rgba(217, 37, 29, 0.2); }
+
+        .flash-msg { padding: 10px 14px; border-radius: 6px; font-size: 0.88rem; margin-bottom: 18px; font-weight: 600; }
+        .flash-danger { background: rgba(217, 37, 29, 0.2); border: 1px solid var(--brand-red); color: #ff8a84; }
+        .flash-warning { background: rgba(212, 175, 55, 0.18); border: 1px solid var(--border-gold); color: #f6e08b; }
+        .flash-info, .flash-success { background: rgba(16, 185, 129, 0.18); border: 1px solid var(--success); color: #34d399; }
 
         .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 28px; }
         .card {
@@ -111,9 +132,27 @@
 <body>
 <div class="container">
     <header>
-        <h1>CPM JIU-JITSU</h1>
-        <p>PROJETO SOCIAL &bull; GESTÃO ADMINISTRATIVA E DOCUMENTAL</p>
+        <div>
+            <h1>CPM JIU-JITSU</h1>
+            <p>PROJETO SOCIAL &bull; GESTÃO ADMINISTRATIVA E DOCUMENTAL</p>
+        </div>
+        <div class="user-bar">
+            <span class="user-info">Olá, <strong>{{ current_user.nome }}</strong> ({{ current_user.perfil | upper }})</span>
+            {% if current_user.is_admin %}
+            <a href="{{ url_for('main.gerenciar_equipe') }}" class="btn-nav btn-nav-gold">Equipe</a>
+            {% endif %}
+            <button type="button" class="btn-nav" onclick="document.getElementById('modalSenha').classList.add('active')">Senha</button>
+            <a href="{{ url_for('main.logout') }}" class="btn-nav btn-nav-red">Sair</a>
+        </div>
     </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="flash-msg flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
 
     <div class="metrics-grid">
         <div class="card gold-frame">
@@ -132,6 +171,7 @@
         </div>
     </div>
 
+    {% if current_user.is_admin %}
     <div class="card" style="margin-bottom: 28px;">
         <h3>Nova Matrícula de Aluno</h3>
         <form action="{{ url_for('main.cadastrar_aluno') }}" method="POST">
@@ -209,6 +249,7 @@
             <button type="submit" class="btn-primary">Cadastrar Aluno</button>
         </form>
     </div>
+    {% endif %}
 
     <div class="card">
         <h3>Alunos Matriculados e Liberação para Treino</h3>
@@ -222,7 +263,9 @@
                         <th>Graduação</th>
                         <th>Atestado Médico</th>
                         <th>Autorização Pais</th>
+                        {% if current_user.is_admin %}
                         <th>Ações</th>
+                        {% endif %}
                     </tr>
                 </thead>
                 <tbody>
@@ -256,6 +299,7 @@
                                 </button>
                             </form>
                         </td>
+                        {% if current_user.is_admin %}
                         <td>
                             <button type="button" class="btn-editar"
                                 data-id="{{ aluno.id }}"
@@ -273,6 +317,7 @@
                                 <button type="submit" class="btn-inativar">Inativar</button>
                             </form>
                         </td>
+                        {% endif %}
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -280,12 +325,34 @@
         </div>
         {% else %}
         <div class="empty-state">
-            Nenhum aluno matriculado ainda. Utilize o formulário acima para registrar o primeiro aluno.
+            Nenhum aluno matriculado ainda.
         </div>
         {% endif %}
     </div>
 </div>
 
+<!-- Modal Alterar Senha -->
+<div id="modalSenha" class="modal-overlay">
+    <div class="modal-box" style="max-width: 420px;">
+        <div class="modal-header">
+            <h3 style="color: var(--border-gold); text-transform: uppercase; font-size: 0.9rem;">Alterar Minha Senha</h3>
+            <button type="button" class="btn-close" onclick="document.getElementById('modalSenha').classList.remove('active')">&times;</button>
+        </div>
+        <form action="{{ url_for('main.alterar_senha') }}" method="POST">
+            <div class="form-group" style="margin-bottom: 12px;">
+                <label>Senha Atual *</label>
+                <input type="password" name="senha_atual" required>
+            </div>
+            <div class="form-group" style="margin-bottom: 12px;">
+                <label>Nova Senha (mínimo 6 caracteres) *</label>
+                <input type="password" name="nova_senha" minlength="6" required>
+            </div>
+            <button type="submit" class="btn-primary" style="width: 100%;">Atualizar Senha</button>
+        </form>
+    </div>
+</div>
+
+{% if current_user.is_admin %}
 <div id="modalEdicao" class="modal-overlay">
     <div class="modal-box">
         <div class="modal-header">
@@ -372,5 +439,6 @@ function fecharModalEdicao() {
     document.getElementById("modalEdicao").classList.remove("active");
 }
 </script>
+{% endif %}
 </body>
 </html>
