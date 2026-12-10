@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, date, timezone
 from flask_login import UserMixin
 from werkzeug.security import generate_password_hash, check_password_hash
 from app import db
@@ -47,10 +47,66 @@ class Aluno(db.Model):
     telefone_contato = db.Column(db.String(30), nullable=False)
     faixa_atual = db.Column(db.String(30), nullable=False, default="Branca")
     graus = db.Column(db.Integer, nullable=False, default=0)
+    aulas_desde_ultima_graduacao = db.Column(db.Integer, nullable=False, default=0)
+    meta_aulas_graduacao = db.Column(db.Integer, nullable=False, default=25)
     autorizacao_pais = db.Column(db.Boolean, nullable=False, default=False)
     atestado_medico_apto = db.Column(db.Boolean, nullable=False, default=False)
     observacoes_saude = db.Column(db.Text, nullable=True)
     ativo = db.Column(db.Boolean, nullable=False, default=True)
     data_matricula = db.Column(
         db.DateTime, default=lambda: datetime.now(timezone.utc)
+    )
+
+    presencas = db.relationship(
+        "Presenca", backref="aluno", lazy=True, cascade="all, delete-orphan"
+    )
+
+    @property
+    def idade_ano_cbjj(self):
+        """Calcula a idade conforme critério CBJJ (ano atual - ano de nascimento)."""
+        return date.today().year - self.data_nascimento.year
+
+    @property
+    def apto_proximo_grau(self):
+        return self.aulas_desde_ultima_graduacao >= self.meta_aulas_graduacao
+
+    @property
+    def apto_faixa_azul_16(self):
+        """Avisa quando o aluno está no ano dos 16 anos e ainda usa faixa infantojuvenil."""
+        faixas_infantojuvenis = (
+            "Cinza", "Amarela", "Laranja", "Verde"
+        )
+        eh_infantojuvenil = any(
+            self.faixa_atual.startswith(cor) for cor in faixas_infantojuvenis
+        )
+        return self.idade_ano_cbjj >= 16 and eh_infantojuvenil
+
+    @property
+    def status_graduacao_alerta(self):
+        """Retorna texto informativo para o painel sem bloquear a decisão do professor."""
+        if self.apto_faixa_azul_16:
+            return f"{self.idade_ano_cbjj} anos • Apto à Transição Faixa Azul (CBJJ)"
+        if self.apto_proximo_grau:
+            if self.graus >= 4:
+                return f"{self.aulas_desde_ultima_graduacao}/{self.meta_aulas_graduacao} aulas • Meta atingida (Avaliar Troca de Faixa)"
+            return f"{self.aulas_desde_ultima_graduacao}/{self.meta_aulas_graduacao} aulas • Meta atingida (Próximo Grau)"
+        return None
+
+
+class Presenca(db.Model):
+    __tablename__ = "presencas"
+
+    id = db.Column(db.Integer, primary_key=True)
+    aluno_id = db.Column(db.Integer, db.ForeignKey("alunos.id"), nullable=False)
+    data_aula = db.Column(db.Date, nullable=False, default=date.today)
+    presente = db.Column(db.Boolean, nullable=False, default=True)
+    registrado_por_id = db.Column(
+        db.Integer, db.ForeignKey("usuarios.id"), nullable=True
+    )
+    criado_em = db.Column(
+        db.DateTime, default=lambda: datetime.now(timezone.utc)
+    )
+
+    __table_args__ = (
+        db.UniqueConstraint("aluno_id", "data_aula", name="uq_aluno_data_aula"),
     )

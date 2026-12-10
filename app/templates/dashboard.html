@@ -17,6 +17,7 @@
             --success: #10b981;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+        html { scroll-behavior: smooth; }
         body { background-color: var(--bg-dark); color: var(--text-white); padding: 24px; }
         .container { max-width: 1100px; margin: 0 auto; }
 
@@ -70,6 +71,29 @@
         .alert-warn { background: rgba(217, 37, 29, 0.18); border: 1px solid var(--brand-red); color: #ff8a84; }
         .alert-clean { background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); color: #34d399; }
 
+        .chamada-toolbar {
+            display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+            margin-top: 10px; margin-bottom: 14px;
+        }
+        .chamada-pill-info {
+            background: rgba(0, 130, 200, 0.15); border: 1px solid var(--border-subtle);
+            color: var(--text-muted); padding: 8px 12px; border-radius: 6px; font-size: 0.83rem;
+        }
+        .chamada-pill-saved {
+            background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4);
+            color: #34d399; padding: 8px 12px; border-radius: 6px; font-size: 0.83rem; font-weight: 600;
+        }
+        .alerta-graduacao {
+            display: inline-block; background: rgba(212, 175, 55, 0.18);
+            border: 1px solid var(--border-gold); color: #f6e08b;
+            padding: 4px 10px; border-radius: 6px; font-size: 0.8rem; font-weight: 700;
+        }
+        .alerta-graduacao-azul {
+            display: inline-block; background: rgba(0, 130, 200, 0.25);
+            border: 1px solid var(--brand-blue); color: #66c2ff;
+            padding: 4px 10px; border-radius: 6px; font-size: 0.8rem; font-weight: 700;
+        }
+
         .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 14px; }
         .form-group { display: flex; flex-direction: column; gap: 6px; }
         .form-group.full { grid-column: 1 / -1; }
@@ -82,6 +106,8 @@
         .checkbox-row { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; margin-top: 6px; }
         .checkbox-item { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.9rem; color: var(--text-white); }
         .checkbox-item input { width: 17px; height: 17px; accent-color: var(--border-gold); }
+        .checkbox-presenca { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; color: #34d399; }
+        .checkbox-presenca input { width: 18px; height: 18px; accent-color: var(--success); cursor: pointer; }
 
         .btn-primary {
             background: var(--border-gold); color: #121417; border: none; padding: 12px 24px;
@@ -104,6 +130,11 @@
         .badge-pendente { background: rgba(217, 37, 29, 0.22); color: #ff8a84; border: 1px solid var(--brand-red); }
         .badge-faixa { background: rgba(0, 130, 200, 0.22); color: #66c2ff; border: 1px solid var(--brand-blue); cursor: default; }
 
+        .btn-graduar {
+            background: rgba(212, 175, 55, 0.18); color: var(--border-gold); border: 1px solid var(--border-gold);
+            padding: 4px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: 600; cursor: pointer; margin-right: 4px;
+        }
+        .btn-graduar:hover { background: rgba(212, 175, 55, 0.32); }
         .btn-editar {
             background: rgba(0, 130, 200, 0.18); color: #66c2ff; border: 1px solid var(--brand-blue);
             padding: 4px 10px; border-radius: 6px; font-size: 0.78rem; cursor: pointer; margin-right: 4px;
@@ -138,6 +169,7 @@
         </div>
         <div class="user-bar">
             <span class="user-info">Olá, <strong>{{ current_user.nome }}</strong> ({{ current_user.perfil | upper }})</span>
+            <a href="#secao-chamada" class="btn-nav btn-nav-gold">Chamada</a>
             {% if current_user.is_admin %}
             <a href="{{ url_for('main.gerenciar_equipe') }}" class="btn-nav btn-nav-gold">Equipe</a>
             {% endif %}
@@ -169,6 +201,83 @@
                 Autorizações dos Pais Pendentes: {{ autorizacoes_pendentes }}
             </span>
         </div>
+    </div>
+
+    <!-- Seção de Chamada & Controle de Frequência / Graduação -->
+    <div id="secao-chamada" class="card" style="margin-bottom: 28px;">
+        <h3>Chamada &amp; Controle de Frequência / Graduação</h3>
+        {% if alunos %}
+        <form action="{{ url_for('main.salvar_chamada') }}" method="POST">
+            <div class="chamada-toolbar">
+                <label for="data_aula">Data do Treino:</label>
+                <input type="date" id="data_aula" name="data_aula" value="{{ data_aula }}"
+                       onchange="window.location.href='{{ url_for('main.index') }}?data_aula=' + this.value + '#secao-chamada'">
+                <span class="chamada-pill-info">Aviso automático por meta de aulas e idade CBJJ (sem bloquear autonomia do professor)</span>
+                {% if chamada_ja_realizada %}
+                <span class="chamada-pill-saved">&check; Chamada já lançada nesta data (editável)</span>
+                {% endif %}
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Aluno</th>
+                            <th>Faixa &amp; Graus</th>
+                            <th>Aulas na Faixa / Status Graduação</th>
+                            <th>Presença</th>
+                            <th>Graduação</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for aluno in alunos %}
+                        {% set marcado = mapa_presencas[aluno.id] if aluno.id in mapa_presencas else True %}
+                        <tr>
+                            <td>
+                                <strong>{{ aluno.nome_completo }}</strong><br>
+                                <small style="color: var(--text-muted);">{{ aluno.idade_ano_cbjj }} anos (ano CBJJ)</small>
+                            </td>
+                            <td>
+                                <span class="badge badge-faixa">{{ aluno.faixa_atual }} - {{ aluno.graus }} {{ 'Grau' if aluno.graus == 1 else 'Graus' }}</span>
+                            </td>
+                            <td>
+                                {% if aluno.apto_faixa_azul_16 %}
+                                    <span class="alerta-graduacao-azul">{{ aluno.status_graduacao_alerta }}</span>
+                                {% elif aluno.apto_proximo_grau %}
+                                    <span class="alerta-graduacao">{{ aluno.status_graduacao_alerta }}</span>
+                                {% else %}
+                                    <span style="color: var(--text-muted);">{{ aluno.aulas_desde_ultima_graduacao }} / {{ aluno.meta_aulas_graduacao }} aulas</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <label class="checkbox-presenca">
+                                    <input type="checkbox" name="presentes" value="{{ aluno.id }}" {{ 'checked' if marcado else '' }}>
+                                    Presente
+                                </label>
+                            </td>
+                            <td>
+                                <button type="button" class="btn-graduar"
+                                    data-id="{{ aluno.id }}"
+                                    data-nome="{{ aluno.nome_completo }}"
+                                    data-faixa="{{ aluno.faixa_atual }}"
+                                    data-graus="{{ aluno.graus }}"
+                                    data-meta="{{ aluno.meta_aulas_graduacao }}"
+                                    onclick="abrirModalGraduacao(this)">
+                                    Graduar
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <button type="submit" class="btn-primary">Salvar Chamada</button>
+        </form>
+        {% else %}
+        <div class="empty-state">
+            Cadastre alunos ativos para realizar a chamada do treino.
+        </div>
+        {% endif %}
     </div>
 
     {% if current_user.is_admin %}
@@ -228,6 +337,10 @@
                         <option value="4">4 Graus</option>
                     </select>
                 </div>
+                <div class="form-group">
+                    <label for="meta_aulas_graduacao">Meta de Aulas para Aviso de Grau</label>
+                    <input type="number" id="meta_aulas_graduacao" name="meta_aulas_graduacao" value="25" min="1">
+                </div>
                 <div class="form-group full">
                     <label for="observacoes_saude">Observações de Saúde / Alergias (Opcional)</label>
                     <input type="text" id="observacoes_saude" name="observacoes_saude" placeholder="Ex: Asma leve, alergia a dipirona...">
@@ -283,7 +396,8 @@
                             <small style="color: var(--text-muted);">{{ aluno.telefone_contato }}</small>
                         </td>
                         <td>
-                            <span class="badge badge-faixa">{{ aluno.faixa_atual }} ({{ aluno.graus }}º)</span>
+                            <span class="badge badge-faixa">{{ aluno.faixa_atual }} ({{ aluno.graus }}º)</span><br>
+                            <small style="color: var(--text-muted);">{{ aluno.aulas_desde_ultima_graduacao }}/{{ aluno.meta_aulas_graduacao }} aulas</small>
                         </td>
                         <td>
                             <form action="{{ url_for('main.alternar_status', aluno_id=aluno.id, tipo='atestado') }}" method="POST">
@@ -309,6 +423,7 @@
                                 data-tel="{{ aluno.telefone_contato }}"
                                 data-faixa="{{ aluno.faixa_atual }}"
                                 data-graus="{{ aluno.graus }}"
+                                data-meta="{{ aluno.meta_aulas_graduacao }}"
                                 data-obs="{{ aluno.observacoes_saude or '' }}"
                                 onclick="abrirModalEdicao(this)">
                                 Editar
@@ -328,6 +443,63 @@
             Nenhum aluno matriculado ainda.
         </div>
         {% endif %}
+    </div>
+</div>
+
+<!-- Modal Graduar Aluno -->
+<div id="modalGraduacao" class="modal-overlay">
+    <div class="modal-box" style="max-width: 460px;">
+        <div class="modal-header">
+            <h3 style="color: var(--border-gold); text-transform: uppercase; font-size: 0.9rem;">Registrar Graduação</h3>
+            <button type="button" class="btn-close" onclick="document.getElementById('modalGraduacao').classList.remove('active')">&times;</button>
+        </div>
+        <p id="grad_aluno_nome" style="color: var(--text-white); font-weight: 600; margin-bottom: 12px;"></p>
+        <form id="formGraduacao" method="POST">
+            <div class="form-group" style="margin-bottom: 12px;">
+                <label>Nova Faixa</label>
+                <select id="grad_faixa" name="nova_faixa">
+                    <optgroup label="Infantil / Juvenil (4 a 15 anos - CBJJ)">
+                        <option value="Branca">Branca</option>
+                        <option value="Cinza e branca">Cinza e branca (4+ anos)</option>
+                        <option value="Cinza">Cinza</option>
+                        <option value="Cinza e preta">Cinza e preta</option>
+                        <option value="Amarela e branca">Amarela e branca (7+ anos)</option>
+                        <option value="Amarela">Amarela</option>
+                        <option value="Amarela e preta">Amarela e preta</option>
+                        <option value="Laranja e branca">Laranja e branca (10+ anos)</option>
+                        <option value="Laranja">Laranja</option>
+                        <option value="Laranja e preta">Laranja e preta</option>
+                        <option value="Verde e branca">Verde e branca (13+ anos)</option>
+                        <option value="Verde">Verde</option>
+                        <option value="Verde e preta">Verde e preta</option>
+                    </optgroup>
+                    <optgroup label="A partir de 16 anos (CBJJ)">
+                        <option value="Azul">Azul (16+ anos)</option>
+                        <option value="Roxa">Roxa (16+ anos)</option>
+                        <option value="Marrom">Marrom (18+ anos)</option>
+                        <option value="Preta">Preta (19+ anos)</option>
+                    </optgroup>
+                </select>
+            </div>
+            <div class="form-group" style="margin-bottom: 12px;">
+                <label>Novos Graus</label>
+                <select id="grad_graus" name="novos_graus">
+                    <option value="0">0 Graus (Lisa / Faixa Nova)</option>
+                    <option value="1">1 Grau</option>
+                    <option value="2">2 Graus</option>
+                    <option value="3">3 Graus</option>
+                    <option value="4">4 Graus</option>
+                </select>
+            </div>
+            <div class="form-group" style="margin-bottom: 12px;">
+                <label>Meta de Aulas para o Próximo Ciclo</label>
+                <input type="number" id="grad_meta" name="meta_aulas" min="1" value="25">
+            </div>
+            <small style="color: var(--text-muted); display: block; margin-bottom: 10px;">
+                Ao confirmar, o contador de aulas acumuladas deste aluno será zerado para o novo ciclo.
+            </small>
+            <button type="submit" class="btn-primary" style="width: 100%;">Confirmar Graduação</button>
+        </form>
     </div>
 </div>
 
@@ -413,6 +585,10 @@
                         <option value="4">4 Graus</option>
                     </select>
                 </div>
+                <div class="form-group">
+                    <label>Meta de Aulas (Aviso)</label>
+                    <input type="number" id="edit_meta" name="meta_aulas_graduacao" min="1">
+                </div>
                 <div class="form-group full">
                     <label>Observações de Saúde</label>
                     <input type="text" id="edit_obs" name="observacoes_saude">
@@ -422,8 +598,18 @@
         </form>
     </div>
 </div>
+{% endif %}
 
 <script>
+function abrirModalGraduacao(btn) {
+    document.getElementById("formGraduacao").action = "/alunos/" + btn.dataset.id + "/graduar";
+    document.getElementById("grad_aluno_nome").textContent = "Aluno: " + btn.dataset.nome;
+    document.getElementById("grad_faixa").value = btn.dataset.faixa;
+    document.getElementById("grad_graus").value = btn.dataset.graus;
+    document.getElementById("grad_meta").value = btn.dataset.meta;
+    document.getElementById("modalGraduacao").classList.add("active");
+}
+{% if current_user.is_admin %}
 function abrirModalEdicao(btn) {
     document.getElementById("formEdicao").action = "/alunos/" + btn.dataset.id + "/editar";
     document.getElementById("edit_nome").value = btn.dataset.nome;
@@ -432,13 +618,14 @@ function abrirModalEdicao(btn) {
     document.getElementById("edit_tel").value = btn.dataset.tel;
     document.getElementById("edit_faixa").value = btn.dataset.faixa;
     document.getElementById("edit_graus").value = btn.dataset.graus;
+    document.getElementById("edit_meta").value = btn.dataset.meta;
     document.getElementById("edit_obs").value = btn.dataset.obs;
     document.getElementById("modalEdicao").classList.add("active");
 }
 function fecharModalEdicao() {
     document.getElementById("modalEdicao").classList.remove("active");
 }
-</script>
 {% endif %}
+</script>
 </body>
 </html>

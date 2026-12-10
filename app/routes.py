@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, date
 from flask import (
     Blueprint,
     flash,
@@ -10,7 +10,7 @@ from flask import (
 )
 from flask_login import current_user, login_required, login_user, logout_user
 from app import db
-from app.models import Aluno, Usuario
+from app.models import Aluno, Presenca, Usuario
 
 main_bp = Blueprint("main", __name__)
 
@@ -66,13 +66,103 @@ def index():
         ativo=True, autorizacao_pais=False
     ).count()
 
+    data_selecionada_str = request.args.get("data_aula")
+    if data_selecionada_str:
+        try:
+            data_aula = datetime.strptime(data_selecionada_str, "%Y-%m-%d").date()
+        except ValueError:
+            data_aula = date.today()
+    else:
+        data_aula = date.today()
+
+    presencas_do_dia = Presenca.query.filter_by(data_aula=data_aula).all()
+    mapa_presencas = {p.aluno_id: p.presente for p in presencas_do_dia}
+
     return render_template(
         "dashboard.html",
         alunos=alunos,
         total_alunos=total_alunos,
         atestados_pendentes=atestados_pendentes,
         autorizacoes_pendentes=autorizacoes_pendentes,
+        data_aula=data_aula.strftime("%Y-%m-%d"),
+        mapa_presencas=mapa_presencas,
+        chamada_ja_realizada=len(presencas_do_dia) > 0,
     )
+
+
+@main_bp.route("/chamada", methods=["POST"])
+@login_required
+def salvar_chamada():
+    data_aula_str = request.form.get("data_aula", "")
+    try:
+        data_aula = datetime.strptime(data_aula_str, "%Y-%m-%d").date()
+    except ValueError:
+        data_aula = date.today()
+
+    presentes_ids = {
+        int(aid) for aid in request.form.getlist("presentes") if aid.isdigit()
+    }
+
+    alunos_ativos = Aluno.query.filter_by(ativo=True).all()
+    total_presentes = 0
+
+    for aluno in alunos_ativos:
+        esta_presente = aluno.id in presentes_ids
+        if esta_presente:
+            total_presentes += 1
+
+        registro = Presenca.query.filter_by(
+            aluno_id=aluno.id, data_aula=data_aula
+        ).first()
+
+        if registro is None:
+            novo_registro = Presenca(
+                aluno_id=aluno.id,
+                data_aula=data_aula,
+                presente=esta_presente,
+                registrado_por_id=current_user.id,
+            )
+            db.session.add(novo_registro)
+            if esta_presente:
+                aluno.aulas_desde_ultima_graduacao += 1
+        else:
+            if not registro.presente and esta_presente:
+                aluno.aulas_desde_ultima_graduacao += 1
+            elif registro.presente and not esta_presente:
+                aluno.aulas_desde_ultima_graduacao = max(
+                    0, aluno.aulas_desde_ultima_graduacao - 1
+                )
+            registro.presente = esta_presente
+            registro.registrado_por_id = current_user.id
+
+    db.session.commit()
+    flash(
+        f"Chamada do dia {data_aula.strftime('%d/%m/%Y')} salva! ({total_presentes} presente(s))",
+        "success",
+    )
+    return redirect(url_for("main.index", data_aula=data_aula.strftime("%Y-%m-%d")))
+
+
+@main_bp.route("/alunos/<int:aluno_id>/graduar", methods=["POST"])
+@login_required
+def graduar_aluno(aluno_id):
+    aluno = db.get_or_404(Aluno, aluno_id)
+
+    nova_faixa = request.form.get("nova_faixa", aluno.faixa_atual).strip()
+    novos_graus = int(request.form.get("novos_graus", aluno.graus))
+    nova_meta = int(request.form.get("meta_aulas", aluno.meta_aulas_graduacao))
+
+    aluno.faixa_atual = nova_faixa
+    aluno.graus = novos_graus
+    aluno.meta_aulas_graduacao = max(1, nova_meta)
+    aluno.aulas_desde_ultima_graduacao = 0
+
+    db.session.commit()
+    flash(
+        f"Graduação de {aluno.nome_completo} atualizada para {nova_faixa} ({novos_graus}º grau) e contador reiniciado!",
+        "success",
+    )
+    return redirect(url_for("main.index"))
 
 
 @main_bp.route("/alunos/novo", methods=["POST"])
@@ -88,6 +178,7 @@ def cadastrar_aluno():
     telefone_contato = request.form.get("telefone_contato", "").strip()
     faixa_atual = request.form.get("faixa_atual", "Branca")
     graus = int(request.form.get("graus", 0))
+    meta_aulas = int(request.form.get("meta_aulas_graduacao", 25))
     observacoes_saude = request.form.get("observacoes_saude", "").strip()
 
     autorizacao_pais = request.form.get("autorizacao_pais") == "on"
@@ -104,6 +195,7 @@ def cadastrar_aluno():
             telefone_contato=telefone_contato,
             faixa_atual=faixa_atual,
             graus=graus,
+            meta_aulas_graduacao=max(1, meta_aulas),
             autorizacao_pais=autorizacao_pais,
             atestado_medico_apto=atestado_medico_apto,
             observacoes_saude=observacoes_saude or None,
@@ -166,6 +258,9 @@ def editar_aluno(aluno_id):
         aluno.telefone_contato = telefone_contato
         aluno.faixa_atual = request.form.get("faixa_atual", "Branca")
         aluno.graus = int(request.form.get("graus", 0))
+        aluno.meta_aulas_graduacao = max(
+            1, int(request.form.get("meta_aulas_graduacao", aluno.meta_aulas_graduacao))
+        )
         obs = request.form.get("observacoes_saude", "").strip()
         aluno.observacoes_saude = obs or None
         db.session.commit()
